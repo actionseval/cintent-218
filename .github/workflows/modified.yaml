@@ -1,0 +1,71 @@
+name: test-examples
+
+# CINTENT >> MANUAL TRIGGER
+# on:
+#   push:
+#     branches:
+#       - main
+#     paths:
+#       - '.github/actions/install/action.yml'
+#       - '.github/workflows/test-examples.yml'
+#       - '.pylintrc'
+#       - 'bin/install.sh'
+#       - 'examples/**'
+#       - 'meltingpot/**'
+#       - 'pyproject.toml'
+#       - 'requirements.txt'
+#       - 'setup.py'
+#   pull_request:
+#     branches:
+#       - main
+#     paths:
+#       - '.github/actions/install/action.yml'
+#       - '.github/workflows/test-examples.yml'
+#       - '.pylintrc'
+#       - '.python-version'
+#       - 'bin/install.sh'
+#       - 'examples/**'
+#       - 'meltingpot/**'
+#       - 'pyproject.toml'
+#       - 'requirements.txt'
+#       - 'setup.py'
+#   workflow_dispatch:
+on: [repository_dispatch, workflow_dispatch]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions: read-all
+
+jobs:
+  test-examples:
+    name: Test examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout Melting Pot
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      # CINTENT >> INSERT_CINTENT
+      - uses: JavidDitty/setup-cintent@a606c80c34ec190c6a20dea33d6d58ddb6c4e0cc
+
+      - name: Install Melting Pot
+        uses: ./.github/actions/install
+
+      - name: Test examples
+        run: pytest examples
+
+      - name: Lint examples
+        run: pylint --errors-only examples
+
+      - name: Typecheck examples
+        run: pytype examples
+
+      # CINTENT >> INSERT_CINTENT
+      - name: Upload CIntent Artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ env.CINTENT_ARTIFACT_NAME }}
+          path: ${{ env.CINTENT_LOGS }}
